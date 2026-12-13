@@ -1,7 +1,7 @@
 # Configuración de Firebase con la API key (usa firebase-config.example.js como plantilla)
 firebase-config.js
 
-firebase-debug.log
+*-debug.log
 .firebase/
 
 # Proyecto de Firebase de cada quien (se crea con `firebase use --add`)

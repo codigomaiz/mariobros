@@ -9,11 +9,26 @@
       "database.rules.json",
       "firebase-config.example.js",
       "README.md",
-      "firebase-debug.log",
+      "package*.json",
+      "*-debug.log",
       ".git/**",
       ".firebase/**",
       "**/.*",
       "**/node_modules/**"
     ]
+  },
+  "emulators": {
+    "auth": {
+      "port": 9099
+    },
+    "database": {
+      "port": 9000
+    },
+    "hosting": {
+      "port": 5050
+    },
+    "ui": {
+      "enabled": false
+    }
   }
 }

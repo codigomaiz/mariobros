@@ -42,6 +42,22 @@
     .btn-google:hover { background: #f5f5f5; border-color: #bbb; }
     .login-card { max-width: 520px; margin: 3rem auto; border-radius: 1.5rem; }
     .login-card .bi-person-circle { font-size: 4rem; color: var(--mario-red); }
+    /* Navegación principal (Mi álbum / Intercambios) */
+    .main-nav .nav-link { font-size: 1.25rem; background: rgba(0,0,0,.35); }
+    .main-nav .nav-link.active { background: var(--mario-red); color: #fff; box-shadow: 0 4px 0 #8b0000; }
+    /* Intercambios */
+    .trade-code { font-family: "Luckiest Guy", cursive; font-size: 2.6rem; letter-spacing: 6px; color: var(--mario-red); line-height: 1.1; }
+    .trade-box { border: 3px solid; border-radius: 1rem; padding: .75rem; height: 100%; }
+    .trade-box.get  { border-color: #2c7a2f; background: #f1fbf1; }
+    .trade-box.give { border-color: #c9a500; background: #fffbe6; }
+    .chip { font-family: "Luckiest Guy", cursive; letter-spacing: 1px; min-width: 3.4rem; border: 2px solid; border-radius: .7rem; background: #fff; position: relative; }
+    .chip .extra { font-family: "Fredoka"; font-size: .65rem; vertical-align: top; opacity: .8; }
+    .chip.get  { border-color: #2c7a2f; color: #2c7a2f; }
+    .chip.get.sel  { background: var(--mario-green); color: #fff; }
+    .chip.give { border-color: #c9a500; color: #5a4500; }
+    .chip.give.sel { background: var(--mario-yellow); }
+    .chip.sel::after { content: "\2713"; position: absolute; top: -8px; right: -6px; background: #000; color: #fff; border-radius: 50%; font-size: .6rem; width: 15px; height: 15px; line-height: 15px; font-family: "Fredoka"; }
+    #qrBox svg { width: 100%; max-width: 280px; height: auto; }
   </style>
 </head>
 <body>
@@ -79,6 +95,12 @@
 
   <!-- App -->
   <div id="appView" hidden>
+    <ul class="nav nav-pills nav-fill main-nav mb-3 gap-2" id="mainNav">
+      <li class="nav-item"><button class="nav-link" type="button" data-view="album"><i class="bi bi-journal-album"></i> Mi álbum</button></li>
+      <li class="nav-item"><button class="nav-link" type="button" data-view="trade"><i class="bi bi-arrow-left-right"></i> Intercambios</button></li>
+    </ul>
+
+    <div id="albumView">
     <div class="card shadow toolbar mb-3 sticky-top rounded-4" style="top:.5rem">
       <div class="card-body py-2">
         <div class="row g-2 align-items-center">
@@ -103,6 +125,8 @@
               <ul class="dropdown-menu dropdown-menu-end">
                 <li><a class="dropdown-item" href="#" data-export="download"><i class="bi bi-file-earmark-text"></i> Descargar .txt</a></li>
                 <li><a class="dropdown-item" href="#" data-export="copy"><i class="bi bi-clipboard"></i> Copiar al portapapeles</a></li>
+                <li><hr class="dropdown-divider"></li>
+                <li><a class="dropdown-item" href="#" data-export="whatsapp"><i class="bi bi-whatsapp text-success"></i> Enviar faltantes y repetidas por WhatsApp</a></li>
               </ul>
             </div>
           </div>
@@ -132,8 +156,110 @@
       <i class="bi bi-hand-index-thumb"></i> Clic en una tarjeta: gris → llenada → repetida (+1 cada clic).
       <i class="bi bi-dash-circle"></i> resta una de una en una.
     </p>
+    </div><!-- /albumView -->
+
+    <!-- Intercambios -->
+    <div id="tradeView" hidden>
+      <div id="tradeError" class="alert alert-danger" hidden></div>
+      <div class="row g-3">
+        <div class="col-12 col-lg-5">
+          <div class="card shadow rounded-4 mb-3 overflow-hidden">
+            <div class="card-header summary font-cartoon fs-5"><i class="bi bi-person-badge"></i> Mi código de intercambio</div>
+            <div class="card-body text-center">
+              <div class="trade-code" id="myCode">······</div>
+              <div class="small text-muted mb-3">Compártelo para que otros vean qué estampas pueden cambiar contigo.</div>
+              <div class="d-flex flex-wrap gap-2 justify-content-center">
+                <button class="btn btn-outline-primary fw-semibold" id="btnCopyLink" type="button"><i class="bi bi-link-45deg"></i> Copiar link</button>
+                <button class="btn btn-success fw-semibold" id="btnShareWa" type="button"><i class="bi bi-whatsapp"></i> WhatsApp</button>
+                <button class="btn btn-dark fw-semibold" id="btnShowQR" type="button"><i class="bi bi-qr-code"></i> Mostrar QR</button>
+              </div>
+              <hr>
+              <label class="form-label fw-semibold small w-100 text-start" for="aliasInput">Nombre que verán los demás</label>
+              <form class="input-group mb-3" id="aliasForm">
+                <input class="form-control" id="aliasInput" maxlength="30" required>
+                <button class="btn btn-outline-secondary" type="submit"><i class="bi bi-check-lg"></i> Guardar</button>
+              </form>
+              <div class="form-check form-switch text-start">
+                <input class="form-check-input" type="checkbox" role="switch" id="marketSwitch">
+                <label class="form-check-label small" for="marketSwitch">
+                  Aparecer en el <b>mercado público</b>. Cualquier usuario con sesión verá tu nombre, tus repetidas y tus faltantes.
+                </label>
+              </div>
+            </div>
+          </div>
+
+          <div class="card shadow rounded-4 mb-3 overflow-hidden">
+            <div class="card-header summary font-cartoon fs-5"><i class="bi bi-search"></i> Buscar por código</div>
+            <div class="card-body">
+              <form class="input-group" id="codeForm">
+                <input class="form-control text-uppercase font-cartoon fs-5" id="codeInput" placeholder="Ej. K7P3QX" maxlength="80" autocomplete="off" required>
+                <button class="btn btn-primary fw-bold" type="submit"><i class="bi bi-eye"></i> Ver</button>
+              </form>
+              <div class="small text-muted mt-2"><i class="bi bi-camera"></i> ¿En persona? Escanea su QR con la cámara de tu celular y se abre aquí.</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-12 col-lg-7">
+          <div class="card shadow rounded-4 mb-3 overflow-hidden">
+            <div class="card-header summary d-flex align-items-center">
+              <span class="font-cartoon fs-5 flex-grow-1"><i class="bi bi-people-fill"></i> Mis amigos</span>
+              <button class="btn btn-sm btn-outline-dark" id="btnRefreshFriends" type="button" title="Actualizar"><i class="bi bi-arrow-clockwise"></i></button>
+            </div>
+            <div class="list-group list-group-flush" id="friendsList"></div>
+          </div>
+
+          <div class="card shadow rounded-4 mb-3 overflow-hidden">
+            <div class="card-header summary d-flex align-items-center">
+              <span class="font-cartoon fs-5 flex-grow-1"><i class="bi bi-shop"></i> Mercado público</span>
+              <button class="btn btn-sm btn-outline-dark" id="btnRefreshMarket" type="button" title="Actualizar"><i class="bi bi-arrow-clockwise"></i></button>
+            </div>
+            <div class="list-group list-group-flush" id="marketList"></div>
+          </div>
+        </div>
+      </div>
+    </div><!-- /tradeView -->
   </div>
 </main>
+
+<!-- QR -->
+<div class="modal fade" id="qrModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered modal-sm">
+    <div class="modal-content rounded-4 text-center">
+      <div class="modal-header"><h5 class="modal-title font-cartoon">Escanéame</h5><button type="button" class="btn-close" data-bs-dismiss="modal"></button></div>
+      <div class="modal-body">
+        <div id="qrBox" class="bg-white p-2"></div>
+        <div class="trade-code fs-2 mt-2" id="qrCode"></div>
+        <div class="small text-muted">Que lo escaneen con la cámara de su celular.</div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Álbum de otro usuario: match e intercambio -->
+<div class="modal fade" id="friendModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-xl modal-fullscreen-md-down modal-dialog-scrollable">
+    <div class="modal-content rounded-4">
+      <div class="modal-header mario-header border-0">
+        <div class="flex-grow-1">
+          <h5 class="modal-title font-cartoon mb-0" id="friendTitle"></h5>
+          <div class="small opacity-75" id="friendSub"></div>
+        </div>
+        <button class="btn btn-sm btn-light rounded-pill me-2" id="btnToggleFriend" type="button"></button>
+        <button type="button" class="btn-close btn-close-white" data-bs-dismiss="modal"></button>
+      </div>
+      <div class="modal-body" id="friendBody"></div>
+      <div class="modal-footer d-block">
+        <div id="tradeConfirm" class="alert alert-warning mb-2" hidden></div>
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          <div class="flex-grow-1 fw-semibold" id="tradeSummary"></div>
+          <button class="btn btn-success" id="btnWaProposal" type="button"><i class="bi bi-whatsapp"></i> Enviar propuesta</button>
+          <button class="btn btn-danger fw-bold" id="btnApplyTrade" type="button"><i class="bi bi-arrow-left-right"></i> Aplicar a mi álbum</button>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
 
 <div class="toast-container position-fixed bottom-0 end-0 p-3">
   <div id="toast" class="toast text-bg-dark" role="alert" aria-live="polite">
@@ -143,23 +269,34 @@
 </div>
 
 <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-app.js";
   import { getAnalytics, isSupported as analyticsSupported } from "https://www.gstatic.com/firebasejs/11.10.0/firebase-analytics.js";
-  import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut }
+  import { getAuth, GoogleAuthProvider, signInWithPopup, signInWithRedirect, getRedirectResult, onAuthStateChanged, signOut,
+           connectAuthEmulator, signInWithCredential }
     from "https://www.gstatic.com/firebasejs/11.10.0/firebase-auth.js";
-  import { getDatabase, ref, onValue, set, update, get, serverTimestamp }
+  import { getDatabase, ref, onValue, set, update, get, serverTimestamp, query, orderByChild, limitToLast, connectDatabaseEmulator }
     from "https://www.gstatic.com/firebasejs/11.10.0/firebase-database.js";
   import { firebaseConfig } from "./firebase-config.js";
 
   // ---------- Firebase ----------
   // La configuración vive en firebase-config.js (no versionado). Ver firebase-config.example.js
   const app = initializeApp(firebaseConfig);
-  analyticsSupported().then(ok => { if (ok) getAnalytics(app); }).catch(() => {});
   const auth = getAuth(app);
   const db = getDatabase(app);
   const provider = new GoogleAuthProvider();
   provider.setCustomParameters({ prompt: "select_account" });
+
+  // Modo emulador (solo en localhost con ?emu): usa los emuladores locales de Auth y Database
+  // para probar con usuarios de prueba sin tocar los datos reales.
+  const EMU = ["localhost", "127.0.0.1"].includes(location.hostname) && new URLSearchParams(location.search).has("emu");
+  if (EMU) {
+    connectAuthEmulator(auth, "http://127.0.0.1:9099", { disableWarnings: true });
+    connectDatabaseEmulator(db, "127.0.0.1", 9000);
+  } else {
+    analyticsSupported().then(ok => { if (ok) getAnalytics(app); }).catch(() => {});
+  }
 
   // ---------- Modelo ----------
   const SECTIONS = {
@@ -179,6 +316,33 @@
 
   let user = null, unsubscribe = null;
   const $ = (id) => document.getElementById(id);
+  const esc = (s) => String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
+
+  // ---------- Intercambios: estado ----------
+  // codes/{CODIGO} = uid            → busca a alguien por su código
+  // shared/{uid} = {alias, code, counts, updatedAt}  → copia de mi álbum que ven quienes tienen mi código
+  // market/{uid} = {alias, code, updatedAt}          → solo si acepté aparecer en el mercado público
+  // users/{uid}/friends/{uid} = {alias, code, addedAt} → amigos guardados (privado)
+  const CODE_ALPHABET = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";   // sin I, O, 0, 1 para evitar confusiones
+  let myCode = null, myAlias = "", inMarket = false, sharedSynced = false;
+  let friends = {}, unsubFriends = null;
+  const sharedCache = {};          // uid → {alias, code, counts, updatedAt}
+  let marketUids = [];
+  let current = null;              // {uid, data} del álbum abierto en el modal
+  const sel = { get: new Set(), give: new Set() };   // "seccion:id"
+  // Agregadas a mano: estampas del cambio que ya no salen en el match
+  // (p. ej. porque la otra persona ya aplicó su parte y su álbum cambió).
+  const manual = { get: new Set(), give: new Set() };
+  let pendingCode = null;
+  {
+    const params = new URLSearchParams(location.search);
+    pendingCode = params.get("amigo") || sessionStorage.getItem("albumMario.pendingCode");
+    if (params.has("amigo")) {
+      sessionStorage.setItem("albumMario.pendingCode", pendingCode);
+      params.delete("amigo");
+      history.replaceState(null, "", location.pathname + (params.toString() ? "?" + params : "") + location.hash);
+    }
+  }
 
   // RTDB devuelve arreglos cuando las claves son numéricas y densas; normalizamos a objeto.
   const normalize = (raw) => {
@@ -290,12 +454,23 @@
   // ---------- Persistencia en Realtime Database ----------
   const userRef = (path) => ref(db, `users/${user.uid}/${path}`);
 
+  // Escribe varios contadores a la vez en mi álbum y en su copia compartida (shared/), de forma atómica.
+  function countUpdates(changes) {
+    const upd = {};
+    for (const [s, id, v] of changes) {
+      upd[`users/${user.uid}/counts/${s}/${id}`] = v > 0 ? v : null;
+      if (myCode) upd[`shared/${user.uid}/counts/${s}/${id}`] = v > 0 ? v : null;
+    }
+    if (myCode) upd[`shared/${user.uid}/updatedAt`] = serverTimestamp();
+    return upd;
+  }
+
   async function writeCount(s, id, value) {
     counts[s][id] = value;                 // actualización optimista
     render();
     setSync("saving");
     try {
-      await set(userRef(`counts/${s}/${id}`), value > 0 ? value : null);
+      await update(ref(db), countUpdates([[s, id, value]]));
       setSync("ok");
     } catch (err) {
       console.error(err); setSync("error"); toast("No se pudo guardar: " + err.message);
@@ -323,6 +498,8 @@
       counts = normalize(snap.val());
       render();
       setSync("ok");
+      if (!sharedSynced && myCode) { sharedSynced = true; syncShared(); }
+      if (current) renderFriendModal();
     }, (err) => { console.error(err); setSync("error"); toast("Error al leer la nube: " + err.message); });
   }
 
@@ -346,6 +523,13 @@
 
   async function login() {
     $("loginError").hidden = true;
+    if (EMU) {   // usuarios de prueba del emulador de Auth
+      const email = prompt("Modo emulador: correo del usuario de prueba", "ana@prueba.test");
+      if (!email) return;
+      const name = email.split("@")[0];
+      const cred = GoogleAuthProvider.credential(JSON.stringify({ sub: email, email, email_verified: true, name }));
+      return signInWithCredential(auth, cred).catch(err => showLoginError(friendlyAuthError(err)));
+    }
     if (location.protocol === "file:") {
       showLoginError("El inicio de sesión con Google no funciona abriendo el archivo directamente. Ábrelo desde un servidor (http://localhost) o desde la URL publicada.");
       return;
@@ -372,7 +556,7 @@
   getRedirectResult(auth).catch(err => showLoginError(friendlyAuthError(err)));
 
   // Aviso temprano si Authentication / Google aún no están habilitados en la consola de Firebase.
-  (async () => {
+  if (!EMU) (async () => {
     try {
       const r = await fetch(`https://www.googleapis.com/identitytoolkit/v3/relyingparty/getProjectConfig?key=${firebaseConfig.apiKey}`);
       const j = await r.json();
@@ -384,7 +568,10 @@
 
   function showLoggedOut() {
     if (unsubscribe) { unsubscribe(); unsubscribe = null; }
+    if (unsubFriends) { unsubFriends(); unsubFriends = null; }
     counts = { main: {}, years: {} };
+    myCode = null; inMarket = false; sharedSynced = false; friends = {}; current = null;
+    for (const k of Object.keys(sharedCache)) delete sharedCache[k];
     $("appView").hidden = true; $("loginView").hidden = false;
   }
   // Si Auth no responde (p. ej. aún no configurado en la consola), mostramos el login de todos modos.
@@ -399,23 +586,362 @@
       await update(userRef("profile"), { name: user.displayName || "", email: user.email || "", photo: user.photoURL || "", lastLogin: serverTimestamp() });
       await migrateLegacy();
     } catch (err) { console.error(err); setSync("error"); toast("Error al guardar perfil: " + err.message); }
+    try {
+      await ensureShared();
+    } catch (err) {
+      console.error(err);
+      showTradeError("No se pudo activar el intercambio: " + err.message + ". Revisa que las reglas de database.rules.json estén publicadas.");
+    }
     subscribe();
+    subscribeFriends();
+    showView(prefs.view);
+    if (pendingCode && myCode) {
+      const code = pendingCode;
+      pendingCode = null; sessionStorage.removeItem("albumMario.pendingCode");
+      showView("trade");
+      openFriendByCode(code);
+    }
   });
 
-  // ---------- Exportar (sección activa + filtro) ----------
-  function exportText() {
-    const s = prefs.section, list = filtered(s);
+  // ---------- Intercambios: mi código, alias y mercado ----------
+  const showTradeError = (msg) => { const e = $("tradeError"); e.textContent = msg; e.hidden = !msg; };
+  const randomCode = () => Array.from(crypto.getRandomValues(new Uint8Array(6)), b => CODE_ALPHABET[b % 32]).join("");
+  const defaultAlias = () => ((user.displayName || user.email || "Coleccionista").split(/[ @]/)[0]).slice(0, 30);
+  const shareLink = (code = myCode) => `${location.origin}${location.pathname}?amigo=${code}${EMU ? "&emu" : ""}`;
+
+  async function claimCode() {
+    for (let i = 0; i < 6; i++) {
+      const c = randomCode();
+      try { await set(ref(db, `codes/${c}`), user.uid); return c; }
+      catch (err) { if (!String(err.message).includes("PERMISSION_DENIED")) throw err; }   // ya existe: otro intento
+    }
+    throw new Error("no se pudo generar un código único");
+  }
+
+  async function ensureShared() {
+    showTradeError("");
+    const sh = (await get(ref(db, `shared/${user.uid}`))).val() || {};
+    myAlias = sh.alias || defaultAlias();
+    const code = sh.code || await claimCode();
+    await update(ref(db, `shared/${user.uid}`), { alias: myAlias, code, updatedAt: serverTimestamp() });
+    myCode = code;
+    inMarket = (await get(ref(db, `market/${user.uid}`))).exists();
+    renderMyCode();
+  }
+
+  // Copia completa de mi álbum a shared/ (una vez por sesión, por si se editó desde otra versión).
+  async function syncShared() {
+    const upd = { [`shared/${user.uid}/counts`]: counts, [`shared/${user.uid}/updatedAt`]: serverTimestamp() };
+    if (inMarket) upd[`market/${user.uid}/updatedAt`] = serverTimestamp();
+    try { await update(ref(db), upd); } catch (err) { console.error(err); }
+  }
+
+  function renderMyCode() {
+    $("myCode").textContent = myCode || "······";
+    $("aliasInput").value = myAlias;
+    $("marketSwitch").checked = inMarket;
+  }
+
+  function subscribeFriends() {
+    if (unsubFriends) unsubFriends();
+    unsubFriends = onValue(userRef("friends"), (snap) => {
+      friends = snap.val() || {};
+      renderFriends();
+      if (current) renderFriendHeader();
+    }, (err) => console.error(err));
+  }
+
+  // ---------- Intercambios: match ----------
+  // get  = él/ella tiene repetida y a mí me falta
+  // give = yo la tengo repetida y a él/ella le falta
+  function computeMatch(other) {
+    const m = { get: { main: [], years: [] }, give: { main: [], years: [] }, nGet: 0, nGive: 0 };
+    for (const s of Object.keys(SECTIONS)) {
+      for (let id = 1; id <= SECTIONS[s].total; id++) {
+        const mine = getCount(s, id), theirs = (other[s] && other[s][id]) || 0;
+        if (theirs >= 2 && mine === 0) { m.get[s].push({ id, extra: theirs - 1 }); m.nGet++; }
+        if (mine >= 2 && theirs === 0) { m.give[s].push({ id, extra: mine - 1 }); m.nGive++; }
+      }
+    }
+    return m;
+  }
+
+  async function loadShared(uid, force = false) {
+    if (!force && sharedCache[uid]) return sharedCache[uid];
+    const v = (await get(ref(db, `shared/${uid}`))).val();
+    if (!v) return null;
+    v.counts = normalize(v.counts);
+    sharedCache[uid] = v;
+    return v;
+  }
+
+  const fmtDate = (ts) => ts ? new Date(ts).toLocaleDateString("es-MX", { day: "numeric", month: "short" }) : "";
+
+  function personRowHTML(uid, { alias, code, updatedAt }, isFriend) {
+    const d = sharedCache[uid];
+    const m = d ? computeMatch(d.counts) : null;
+    return `
+      <div class="list-group-item d-flex align-items-center gap-2 flex-wrap">
+        <div class="flex-grow-1" style="min-width:140px">
+          <div class="fw-bold">${esc((d && d.alias) || alias || "Coleccionista")}</div>
+          <div class="small text-muted">Código ${esc(code)}${(d && d.updatedAt) || updatedAt ? " · act. " + fmtDate((d && d.updatedAt) || updatedAt) : ""}</div>
+        </div>
+        ${m ? `<span class="badge text-bg-success" title="Estampas que te faltan y tiene repetidas"><i class="bi bi-box-arrow-in-down"></i> Recibes ${m.nGet}</span>
+               <span class="badge text-bg-warning" title="Tus repetidas que le faltan"><i class="bi bi-box-arrow-up"></i> Das ${m.nGive}</span>`
+            : `<span class="spinner-border spinner-border-sm text-secondary"></span>`}
+        <button class="btn btn-sm btn-primary fw-semibold" type="button" data-open="${esc(uid)}"><i class="bi bi-eye"></i> Ver</button>
+        ${isFriend ? `<button class="btn btn-sm btn-outline-danger" type="button" data-unfriend="${esc(uid)}" title="Quitar de amigos"><i class="bi bi-trash"></i></button>` : ""}
+      </div>`;
+  }
+
+  const emptyRow = (html) => `<div class="list-group-item text-muted small text-center py-3">${html}</div>`;
+  const scoreOf = (uid) => { const d = sharedCache[uid]; if (!d) return -1; const m = computeMatch(d.counts); return Math.min(m.nGet, m.nGive) * 1000 + m.nGet + m.nGive; };
+
+  function renderFriends() {
+    const uids = Object.keys(friends).sort((a, b) => scoreOf(b) - scoreOf(a));
+    $("friendsList").innerHTML = uids.length ? uids.map(uid => personRowHTML(uid, friends[uid], true)).join("")
+      : emptyRow(`<i class="bi bi-person-plus"></i> Aún no tienes amigos guardados. Busca un código o abre un link y toca <b>Guardar amigo</b>.`);
+  }
+
+  async function refreshFriends() {
+    renderFriends();
+    await Promise.all(Object.keys(friends).map(uid => loadShared(uid, true).catch(() => null)));
+    renderFriends();
+  }
+
+  function renderMarket() {
+    const list = marketUids.filter(x => x.uid !== user.uid && sharedCache[x.uid])
+      .sort((a, b) => scoreOf(b.uid) - scoreOf(a.uid));
+    $("marketList").innerHTML = list.length ? list.map(x => personRowHTML(x.uid, x, false)).join("")
+      : emptyRow(`<i class="bi bi-shop"></i> Todavía no hay otros coleccionistas en el mercado.`);
+  }
+
+  async function loadMarket() {
+    $("marketList").innerHTML = emptyRow(`<span class="spinner-border spinner-border-sm"></span> Buscando coleccionistas…`);
+    try {
+      const snap = await get(query(ref(db, "market"), orderByChild("updatedAt"), limitToLast(100)));
+      marketUids = [];
+      snap.forEach(ch => { marketUids.push({ uid: ch.key, ...ch.val() }); });
+      await Promise.all(marketUids.filter(x => x.uid !== user.uid).map(x => loadShared(x.uid, true).catch(() => null)));
+      renderMarket();
+    } catch (err) {
+      console.error(err);
+      $("marketList").innerHTML = emptyRow(`<span class="text-danger">No se pudo cargar el mercado: ${esc(err.message)}</span>`);
+    }
+  }
+
+  // ---------- Intercambios: álbum de otro usuario ----------
+  const friendModal = () => bootstrap.Modal.getOrCreateInstance($("friendModal"));
+
+  function parseCode(raw) {
+    let txt = String(raw || "").trim();
+    try { const u = new URL(txt); txt = u.searchParams.get("amigo") || txt; } catch {}
+    return txt.toUpperCase().replace(/[^A-Z0-9]/g, "");
+  }
+
+  async function openFriendByCode(raw) {
+    const code = parseCode(raw);
+    if (!/^[A-HJ-NP-Z2-9]{6}$/.test(code)) { toast("Código inválido: son 6 letras o números."); return; }
+    if (code === myCode) { toast("Ese es tu propio código 😉"); return; }
+    try {
+      const uid = (await get(ref(db, `codes/${code}`))).val();
+      if (!uid) { toast(`No existe ningún álbum con el código ${code}.`); return; }
+      await openFriend(uid);
+    } catch (err) { console.error(err); toast("No se pudo buscar: " + err.message); }
+  }
+
+  async function openFriend(uid) {
+    if (uid === user.uid) { toast("Ese es tu propio álbum 😉"); return; }
+    const data = await loadShared(uid, true);
+    if (!data) { toast("Ese álbum ya no está disponible."); return; }
+    current = { uid, data };
+    sel.get.clear(); sel.give.clear(); manual.get.clear(); manual.give.clear();
+    renderFriendModal();
+    friendModal().show();
+    if (friends[uid] && (friends[uid].alias !== data.alias || friends[uid].code !== data.code))   // mantener alias/código al día
+      update(userRef(`friends/${uid}`), { alias: data.alias || "", code: data.code }).catch(() => {});
+  }
+
+  function renderFriendHeader() {
+    const { uid, data } = current;
+    $("friendTitle").innerHTML = `<i class="bi bi-person-circle"></i> ${esc(data.alias || "Coleccionista")}`;
+    $("friendSub").textContent = `Código ${data.code}` + (data.updatedAt ? ` · actualizado ${new Date(data.updatedAt).toLocaleString("es-MX")}` : "");
+    $("btnToggleFriend").innerHTML = friends[uid] ? `<i class="bi bi-star-fill text-warning"></i> Amigo guardado` : `<i class="bi bi-star"></i> Guardar amigo`;
+  }
+
+  function chipsHTML(kind, s, list) {
+    if (!list.length) return "";
+    return `
+      <div class="mb-2">
+        <div class="small fw-semibold text-muted mb-1"><i class="bi ${SECTIONS[s].icon}"></i> ${SECTIONS[s].title}</div>
+        <div class="d-flex flex-wrap gap-2">
+          ${list.map(({ id, extra }) => {
+            const k = `${s}:${id}`;
+            return `<button type="button" class="btn btn-sm chip ${kind} ${sel[kind].has(k) ? "sel" : ""}" data-chip="${kind}" data-key="${k}"
+                      title="${kind === "get" ? "Tiene" : "Tienes"} ${extra} repetida${extra > 1 ? "s" : ""}">${label(s, id)}${extra > 1 ? ` <span class="extra">x${extra}</span>` : ""}</button>`;
+          }).join("")}
+        </div>
+      </div>`;
+  }
+
+  const matchKeys = (m, kind) => Object.keys(SECTIONS).flatMap(s => m[kind][s].map(x => `${s}:${x.id}`));
+
+  function manualHTML(kind) {
+    const chips = [...manual[kind]].map(k => {
+      const [s, id] = k.split(":");
+      return `<button type="button" class="btn btn-sm chip ${kind} sel" data-chip="${kind}" data-key="${k}" data-manual="1" title="Quitar">${label(s, id)}</button>`;
+    }).join("");
+    return `
+      ${chips ? `<div class="small fw-semibold text-muted mb-1"><i class="bi bi-pencil"></i> Agregadas a mano</div><div class="d-flex flex-wrap gap-2 mb-2">${chips}</div>` : ""}
+      <form class="input-group input-group-sm mt-2" data-add="${kind}">
+        <input class="form-control" placeholder="¿Otra? Ej. 25 o M3" maxlength="4" autocomplete="off" aria-label="Agregar otra estampa">
+        <button class="btn btn-outline-dark" type="submit"><i class="bi bi-plus-lg"></i> Agregar</button>
+      </form>`;
+  }
+
+  function addManual(kind, raw) {
+    const t = String(raw || "").trim().toUpperCase();
+    const mm = t.match(/^(M?)(\d{1,3})$/);
+    const s = mm && (mm[1] ? "years" : "main"), id = mm && +mm[2];
+    if (!mm || id < 1 || id > SECTIONS[s].total) { toast("Escribe un número del 1 al 180, o M1 a M44."); return; }
+    if (kind === "give" && getCount(s, id) < 2) { toast(`No tienes repetida la ${label(s, id)}.`); return; }
+    const k = `${s}:${id}`;
+    const other = kind === "get" ? "give" : "get";
+    if (sel[other].has(k)) { toast(`La ${label(s, id)} ya está del otro lado.`); return; }
+    if (!matchKeys(computeMatch(current.data.counts), kind).includes(k)) manual[kind].add(k);
+    sel[kind].add(k);
+    renderFriendModal();
+  }
+
+  function boxHTML(kind, m) {
+    const n = kind === "get" ? m.nGet : m.nGive;
+    const allSel = n && matchKeys(m, kind).every(k => sel[kind].has(k));
+    const title = kind === "get" ? `<i class="bi bi-box-arrow-in-down"></i> Te puede dar` : `<i class="bi bi-box-arrow-up"></i> Tú le puedes dar`;
+    const hint = kind === "get" ? "Sus repetidas que a ti te faltan." : "Tus repetidas que a él/ella le faltan.";
+    const empty = kind === "get" ? "No tiene repetidas que te falten." : "No tienes repetidas que le falten.";
+    return `
+      <div class="trade-box ${kind}">
+        <div class="d-flex align-items-center gap-2 mb-1">
+          <h6 class="font-cartoon fs-5 mb-0 flex-grow-1">${title} <span class="badge ${kind === "get" ? "text-bg-success" : "text-bg-warning"}">${n}</span></h6>
+          ${n ? `<button type="button" class="btn btn-sm btn-outline-dark" data-all="${kind}">${allSel ? "Ninguna" : "Todas"}</button>` : ""}
+        </div>
+        <div class="small text-muted mb-2">${hint} Toca para seleccionar.</div>
+        ${n ? Object.keys(SECTIONS).map(s => chipsHTML(kind, s, m[kind][s])).join("") : `<div class="text-muted text-center py-3"><i class="bi bi-emoji-neutral"></i> ${empty}</div>`}
+        ${manualHTML(kind)}
+      </div>`;
+  }
+
+  function renderFriendModal() {
+    if (!current) return;
+    const m = computeMatch(current.data.counts);
+    // Quita de la selección lo que ya no aplica (p. ej. si cambió mi álbum).
+    for (const kind of ["get", "give"]) {
+      const v = new Set(matchKeys(m, kind));
+      for (const k of [...sel[kind]]) if (!v.has(k) && !manual[kind].has(k)) sel[kind].delete(k);
+      // Lo que doy debe seguir repetido en mi álbum (el de la otra persona ya no importa).
+      if (kind === "give") for (const k of [...manual.give]) { const [s, id] = k.split(":"); if (getCount(s, id) < 2) { manual.give.delete(k); sel.give.delete(k); } }
+    }
+    renderFriendHeader();
+    $("friendBody").innerHTML = `<div class="row g-3"><div class="col-md-6">${boxHTML("get", m)}</div><div class="col-md-6">${boxHTML("give", m)}</div></div>`;
+    const g = sel.get.size, d = sel.give.size;
+    $("tradeSummary").innerHTML = `<i class="bi bi-box-arrow-in-down text-success"></i> Recibes <b>${g}</b> · <i class="bi bi-box-arrow-up text-warning"></i> Das <b>${d}</b>`
+      + (g && d && g !== d ? ` <span class="badge text-bg-light border">no es 1×1</span>` : "");
+    $("btnApplyTrade").disabled = !(g || d);
+    $("btnWaProposal").disabled = !(g || d);
+    $("tradeConfirm").hidden = true;
+  }
+
+  const keyLabels = (set) => [...set].map(k => k.split(":")).sort((a, b) => a[0].localeCompare(b[0]) || a[1] - b[1]).map(([s, id]) => label(s, id));
+
+  function askApplyTrade() {
+    const g = keyLabels(sel.get), d = keyLabels(sel.give);
+    const box = $("tradeConfirm");
+    box.innerHTML = `
+      <div class="fw-bold mb-1"><i class="bi bi-exclamation-triangle-fill"></i> ¿Ya hicieron el cambio de las estampas físicas?</div>
+      <div class="small">Se actualizará <b>solo tu álbum</b>: ${g.length ? `recibes <b>${g.join(", ")}</b> (pasan a llenadas)` : ""}${g.length && d.length ? " y " : ""}${d.length ? `das <b>${d.join(", ")}</b> (se descuentan de tus repetidas)` : ""}.
+        ${esc(current.data.alias || "La otra persona")} debe aplicar el cambio en su propio álbum.</div>
+      <div class="mt-2 d-flex gap-2 justify-content-end">
+        <button type="button" class="btn btn-sm btn-outline-secondary" id="btnCancelTrade">Cancelar</button>
+        <button type="button" class="btn btn-sm btn-danger fw-bold" id="btnConfirmTrade"><i class="bi bi-check2-circle"></i> Sí, actualizar mi álbum</button>
+      </div>`;
+    box.hidden = false;
+    $("btnCancelTrade").onclick = () => { box.hidden = true; };
+    $("btnConfirmTrade").onclick = applyTrade;
+  }
+
+  async function applyTrade() {
+    const changes = [];
+    for (const k of sel.get)  { const [s, id] = k.split(":"); changes.push([s, id, getCount(s, id) + 1]); }
+    for (const k of sel.give) {
+      const [s, id] = k.split(":");
+      if (getCount(s, id) < 2) { toast(`Ya no tienes repetida la ${label(s, id)}.`); return; }
+      changes.push([s, id, getCount(s, id) - 1]);
+    }
+    const g = sel.get.size, d = sel.give.size;
+    $("btnConfirmTrade").disabled = true;
+    setSync("saving");
+    try {
+      await update(ref(db), countUpdates(changes));
+      setSync("ok");
+      sel.get.clear(); sel.give.clear(); manual.get.clear(); manual.give.clear();
+      renderFriendModal();
+      toast(`¡Intercambio aplicado! Recibiste ${g} y diste ${d}.`);
+    } catch (err) {
+      console.error(err); setSync("error"); toast("No se pudo aplicar: " + err.message);
+      $("btnConfirmTrade").disabled = false;
+    }
+  }
+
+  function proposalText() {
+    const g = keyLabels(sel.get), d = keyLabels(sel.give);
     return [
-      `ÁLBUM MARIO — ${SECTIONS[s].title}`,
-      `Usuario: ${user ? (user.displayName || user.email) : "-"}`,
-      `Filtro: ${FILTERS[prefs.filter]} — ${list.length} de ${SECTIONS[s].total} — ${new Date().toLocaleString("es-MX")}`,
+      `¡Hola ${current.data.alias || ""}! Te propongo un cambio del álbum IT´S-A ME, MARIO! 🍄`,
+      g.length ? `Tú me das (${g.length}): ${g.join(", ")}` : "",
+      d.length ? `Yo te doy (${d.length}): ${d.join(", ")}` : "",
       "",
-      list.length ? list.map(x => label(s, x.id) + (x.count >= 2 ? ` (x${x.count - 1} rep.)` : "")).join(", ") : "(ninguna)",
-      ""
-    ].join("\n");
+      `Mi álbum: ${shareLink()}`
+    ].filter((l, i) => l || i === 3).join("\n");
+  }
+
+  // ---------- Compartir mi lista ----------
+  // Las dos secciones juntas (las de "A través de los años" llevan la M), sin cantidades.
+  function myListText() {
+    const missing = [], reps = [];
+    for (const s of Object.keys(SECTIONS))
+      for (let id = 1; id <= SECTIONS[s].total; id++) {
+        const c = getCount(s, id);
+        if (c === 0) missing.push(label(s, id));
+        if (c >= 2) reps.push(label(s, id));
+      }
+    const lines = [`Me faltan: ${missing.join(", ") || "ninguna"}`, `Repetidas: ${reps.join(", ") || "ninguna"}`];
+    if (myCode) lines.push("", `Ve qué podemos cambiar: ${shareLink()}`);
+    return lines.join("\n");
+  }
+  const openWhatsApp = (text) => window.open("https://wa.me/?text=" + encodeURIComponent(text), "_blank", "noopener");
+
+  // ---------- Vistas ----------
+  let marketLoaded = false;
+  function showView(v) {
+    prefs.view = v === "trade" ? "trade" : "album"; savePrefs();
+    $("albumView").hidden = prefs.view !== "album";
+    $("tradeView").hidden = prefs.view !== "trade";
+    document.querySelectorAll("#mainNav [data-view]").forEach(b => b.classList.toggle("active", b.dataset.view === prefs.view));
+    if (prefs.view === "trade" && user && myCode) {
+      refreshFriends();
+      if (!marketLoaded) { marketLoaded = true; loadMarket(); }
+    }
+  }
+
+  // ---------- Exportar (filtro activo, las dos secciones juntas) ----------
+  // Solo la lista de estampas, para que otra persona la lea: "1, 2, 14, M3, M20".
+  // No hace falta separar secciones: las de "A través de los años" llevan la M.
+  function exportText() {
+    const list = Object.keys(SECTIONS).flatMap(s => filtered(s).map(x => label(s, x.id)));
+    return (list.length ? list.join(", ") : "Ninguna") + "\n";
   }
   document.querySelectorAll("[data-export]").forEach(el => el.addEventListener("click", async (e) => {
     e.preventDefault();
+    if (el.dataset.export === "whatsapp") { openWhatsApp(myListText()); return; }
     const txt = exportText();
     if (el.dataset.export === "copy") {
       try { await navigator.clipboard.writeText(txt); toast("Lista copiada al portapapeles."); }
@@ -423,7 +949,7 @@
     } else {
       const blob = new Blob([txt], { type: "text/plain;charset=utf-8" });
       const url = URL.createObjectURL(blob);
-      const link = Object.assign(document.createElement("a"), { href: url, download: `album-mario-${prefs.section}-${prefs.filter}.txt` });
+      const link = Object.assign(document.createElement("a"), { href: url, download: `album-mario-${prefs.filter}.txt` });
       document.body.appendChild(link); link.click(); link.remove(); URL.revokeObjectURL(url);
       toast("Archivo .txt descargado.");
     }
@@ -457,12 +983,104 @@
     prefs.section = b.dataset.section; savePrefs();
   }));
 
+  // ---------- Eventos: intercambios ----------
+  document.querySelectorAll("#mainNav [data-view]").forEach(b => b.addEventListener("click", () => showView(b.dataset.view)));
+
+  $("btnCopyLink").addEventListener("click", async () => {
+    if (!myCode) return;
+    try { await navigator.clipboard.writeText(shareLink()); toast("Link copiado. ¡Compártelo!"); }
+    catch { prompt("Copia tu link:", shareLink()); }
+  });
+  $("btnShareWa").addEventListener("click", () => { if (myCode) openWhatsApp(myListText()); });
+  $("btnShowQR").addEventListener("click", () => {
+    if (!myCode) return;
+    const qr = qrcode(0, "M");
+    qr.addData(shareLink()); qr.make();
+    $("qrBox").innerHTML = qr.createSvgTag({ cellSize: 6, margin: 2, scalable: true });
+    $("qrCode").textContent = myCode;
+    bootstrap.Modal.getOrCreateInstance($("qrModal")).show();
+  });
+
+  $("aliasForm").addEventListener("submit", async (e) => {
+    e.preventDefault();
+    const alias = $("aliasInput").value.trim().slice(0, 30);
+    if (!alias || !myCode) return;
+    const upd = { [`shared/${user.uid}/alias`]: alias };
+    if (inMarket) upd[`market/${user.uid}/alias`] = alias;
+    try { await update(ref(db), upd); myAlias = alias; toast("Nombre guardado."); }
+    catch (err) { toast("No se pudo guardar: " + err.message); }
+  });
+
+  $("marketSwitch").addEventListener("change", async (e) => {
+    const on = e.target.checked;
+    try {
+      await set(ref(db, `market/${user.uid}`), on ? { alias: myAlias, code: myCode, updatedAt: serverTimestamp() } : null);
+      inMarket = on;
+      toast(on ? "Ahora apareces en el mercado público." : "Ya no apareces en el mercado público.");
+      loadMarket();
+    } catch (err) { e.target.checked = !on; toast("No se pudo cambiar: " + err.message); }
+  });
+
+  $("codeForm").addEventListener("submit", (e) => { e.preventDefault(); openFriendByCode($("codeInput").value); });
+  $("btnRefreshFriends").addEventListener("click", refreshFriends);
+  $("btnRefreshMarket").addEventListener("click", loadMarket);
+
+  $("tradeView").addEventListener("click", async (e) => {
+    const open = e.target.closest("[data-open]");
+    if (open) { open.disabled = true; try { await openFriend(open.dataset.open); } finally { open.disabled = false; } return; }
+    const del = e.target.closest("[data-unfriend]");
+    if (del) {
+      const f = friends[del.dataset.unfriend];
+      if (confirm(`¿Quitar a ${f ? f.alias || f.code : "este amigo"} de tus amigos?`)) set(userRef(`friends/${del.dataset.unfriend}`), null);
+    }
+  });
+
+  $("friendBody").addEventListener("click", (e) => {
+    const chip = e.target.closest("[data-chip]");
+    if (chip) {
+      const kind = chip.dataset.chip, k = chip.dataset.key, s = sel[kind];
+      if (chip.dataset.manual) { manual[kind].delete(k); s.delete(k); }
+      else if (s.has(k)) s.delete(k);
+      else {
+        const other = kind === "get" ? "give" : "get";
+        if (sel[other].has(k)) { toast("Esa estampa ya está del otro lado."); return; }
+        s.add(k);
+      }
+      renderFriendModal(); return;
+    }
+    const all = e.target.closest("[data-all]");
+    if (all) {
+      const kind = all.dataset.all, keys = matchKeys(computeMatch(current.data.counts), kind);
+      if (keys.every(k => sel[kind].has(k))) keys.forEach(k => sel[kind].delete(k)); else keys.forEach(k => sel[kind].add(k));
+      renderFriendModal();
+    }
+  });
+  $("friendBody").addEventListener("submit", (e) => {
+    const f = e.target.closest("[data-add]");
+    if (!f) return;
+    e.preventDefault();
+    addManual(f.dataset.add, f.querySelector("input").value);
+  });
+
+  $("btnToggleFriend").addEventListener("click", async () => {
+    if (!current) return;
+    const { uid, data } = current;
+    try {
+      if (friends[uid]) { await set(userRef(`friends/${uid}`), null); toast("Quitado de tus amigos."); }
+      else { await set(userRef(`friends/${uid}`), { alias: data.alias || "", code: data.code, addedAt: serverTimestamp() }); toast("¡Amigo guardado!"); }
+    } catch (err) { toast("No se pudo guardar: " + err.message); }
+  });
+  $("btnApplyTrade").addEventListener("click", askApplyTrade);
+  $("btnWaProposal").addEventListener("click", () => openWhatsApp(proposalText()));
+  $("friendModal").addEventListener("hidden.bs.modal", () => { current = null; if (!$("tradeView").hidden) refreshFriends(); });
+
   // ---------- Init UI ----------
   if (!FILTERS[prefs.filter]) prefs.filter = "todas";
   if (!SECTIONS[prefs.section]) prefs.section = "main";
   $("f-" + prefs.filter).checked = true;
   bootstrap.Tab.getOrCreateInstance($("tab-" + prefs.section)).show();
   render();
+  showView(pendingCode ? "trade" : prefs.view);
 </script>
 </body>
 </html>

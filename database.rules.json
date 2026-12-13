@@ -17,6 +17,48 @@
             }
           }
         },
+        "friends": {
+          "$fid": {
+            ".validate": "newData.hasChildren(['code'])"
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "codes": {
+      "$code": {
+        ".read": "auth != null",
+        ".write": "auth != null && !data.exists() && newData.val() == auth.uid",
+        ".validate": "$code.matches(/^[A-HJ-NP-Z2-9]{6}$/)"
+      }
+    },
+    "shared": {
+      "$uid": {
+        ".read": "auth != null",
+        ".write": "auth != null && auth.uid == $uid",
+        "alias": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30" },
+        "code": { ".validate": "newData.isString() && root.child('codes').child(newData.val()).val() == $uid" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
+        "counts": {
+          "$section": {
+            ".validate": "$section == 'main' || $section == 'years'",
+            "$id": {
+              ".validate": "$id.matches(/^[0-9]+$/) && newData.isNumber() && newData.val() >= 0"
+            }
+          }
+        },
+        "$other": { ".validate": false }
+      }
+    },
+    "market": {
+      ".read": "auth != null",
+      ".indexOn": ["updatedAt"],
+      "$uid": {
+        ".write": "auth != null && auth.uid == $uid",
+        ".validate": "newData.hasChildren(['alias', 'code'])",
+        "alias": { ".validate": "newData.isString() && newData.val().length >= 1 && newData.val().length <= 30" },
+        "code": { ".validate": "newData.isString() && root.child('codes').child(newData.val()).val() == $uid" },
+        "updatedAt": { ".validate": "newData.isNumber()" },
         "$other": { ".validate": false }
       }
     }
