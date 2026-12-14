@@ -50,6 +50,34 @@ El código **se puede reutilizar para cualquier otro álbum**: solo hay que camb
 
 ## Instalación
 
+Necesitas [Node.js](https://nodejs.org/) y la herramienta de Firebase:
+
+```bash
+npm install -g firebase-tools
+```
+
+```bash
+firebase login
+```
+
+### Retomar el proyecto que ya existe
+
+Si el proyecto de Firebase ya está creado y solo vas a trabajar desde otra computadora:
+
+1. Clona el repositorio:
+
+   ```bash
+   git clone https://github.com/codigomaiz/mariobros.git
+   ```
+
+2. Recupera la configuración, que no está en el repositorio porque `firebase-config.js` se ignora en git: en la [consola de Firebase](https://console.firebase.google.com/) abre el proyecto → ⚙️ **Configuración del proyecto** → **Tus apps** → la app web → **Configuración del SDK** (opción *Config*). Copia `firebase-config.example.js` como `firebase-config.js` y pega esos valores.
+3. `firebase login` con la cuenta de Google dueña del proyecto y `firebase use --add` para elegirlo; eso crea `.firebaserc`, que no se sube a git.
+4. Pruébalo en local y publica como en los pasos 4 y 5 de abajo.
+
+Si usas otro dominio que no sea `localhost` o `*.web.app`, agrégalo en **Authentication → Configuración → Dominios autorizados** para que funcione el login con Google.
+
+### Proyecto nuevo
+
 1. Crea un proyecto en la [consola de Firebase](https://console.firebase.google.com/) y:
    - activa **Authentication → Método de acceso → Google**;
    - crea una **Realtime Database**.
