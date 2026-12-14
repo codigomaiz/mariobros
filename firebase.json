@@ -9,6 +9,8 @@
       "database.rules.json",
       "firebase-config.example.js",
       "README.md",
+      "docs/**",
+      "LICENSE",
       "package*.json",
       "*-debug.log",
       ".git/**",
